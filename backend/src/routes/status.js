@@ -1,6 +1,7 @@
 const express = require("express");
 const { updateGate, listGates } = require("../liveStatus");
-const { getTagLabels } = require("../repository");
+const { addEvent, getTagLabels } = require("../repository");
+const { diffPresence } = require("../tagPresence");
 
 const router = express.Router();
 
@@ -12,6 +13,19 @@ router.post("/", (req, res) => {
   }
   updateGate({ gateId, armed, buzzer, uptimeMs, wifiRssi, tags });
   res.json({ ok: true });
+
+  // 태그가 새로 보이거나 사라졌으면 이벤트 기록에 남긴다 (응답은 이미 보냈으므로 실패해도 게이트에 영향 없음)
+  const { connected, disconnected } = diffPresence(gateId, tags);
+  const changes = [
+    ...connected.map(([tagId, rssi]) => ({ tagId, rssi, reason: "TAG_CONNECTED" })),
+    ...disconnected.map(([tagId, rssi]) => ({ tagId, rssi, reason: "TAG_DISCONNECTED" })),
+  ];
+  for (const c of changes) {
+    console.log(`[presence] ${gateId}/${c.tagId} ${c.reason === "TAG_CONNECTED" ? "연결" : "연결 해제"}`);
+    addEvent({ gateId, kind: "CONNECTION", ...c }).catch((err) =>
+      console.error("[presence] 이벤트 저장 실패:", err.message),
+    );
+  }
 });
 
 // 대시보드 → 서버: 모든 게이트의 실시간 상태 (태그 별칭 포함)

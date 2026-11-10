@@ -8,6 +8,13 @@ import EventLog from "./components/EventLog";
 import "./App.css";
 
 const DEFAULT_GATE_ID = "gate-01";
+// 이 시간 넘게 신호가 없는 태그는 전원이 꺼졌거나 사라진 것으로 보고 화면에서 뺀다.
+// (게이트는 30초 동안 목록에 남겨 두므로 화면 쪽에서 먼저 거른다)
+const TAG_VISIBLE_MS = 5000;
+
+// 게이트의 마지막 보고 이후 흐른 시간까지 더해 실제로 태그를 못 본 시간을 구한다
+const visibleTags = (g) =>
+  (g?.tags ?? []).filter((t) => t.lastSeenAgoMs + (g.lastReportAgoMs ?? 0) < TAG_VISIBLE_MS);
 
 function App() {
   const { data: status, error: statusError } = usePolling(getStatus, 1000);
@@ -17,7 +24,7 @@ function App() {
   const [selectedGateId, setSelectedGateId] = useState(null);
   const gateId = selectedGateId ?? gates[0]?.gateId ?? DEFAULT_GATE_ID;
   const gate = gates.find((g) => g.gateId === gateId);
-  const tags = gate?.tags ?? [];
+  const tags = visibleTags(gate);
 
   // 설정은 어느 게이트 것인지 함께 저장해서, 게이트가 바뀌면 다시 불러온다
   const [loadedConfig, setLoadedConfig] = useState({ gateId: null, value: null });
@@ -48,7 +55,9 @@ function App() {
   useEffect(() => {
     if (!status) return;
     const current = new Map(
-      gates.flatMap((g) => g.tags.map((t) => [`${g.gateId}/${t.tagId}`, t.label || t.tagId])),
+      gates.flatMap((g) =>
+        visibleTags(g).map((t) => [`${g.gateId}/${t.tagId}`, t.label || t.tagId]),
+      ),
     );
     const prev = knownTags.current;
     knownTags.current = current;

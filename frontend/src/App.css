@@ -312,6 +312,15 @@
   border-left-color: var(--alarm);
 }
 
+/* 태그 연결/연결 해제: 상태 전이와 구분되도록 파랑·회색 */
+.event.conn-on {
+  border-left-color: var(--accent);
+}
+
+.event.conn-off {
+  border-left-color: var(--muted);
+}
+
 .event time {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
