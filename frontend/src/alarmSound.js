@@ -1,9 +1,13 @@
 // 경보음을 Web Audio로 직접 만든다 (별도 음원 파일 불필요).
 // 브라우저 정책상 사용자가 한 번 클릭한 뒤에야 소리가 난다.
-let ctx = null;
-let timer = null;
+//
+// 오디오 장치와 반복 타이머는 window에 하나만 둔다. 개발 중 코드가 바뀌어 이 모듈이 다시
+// 불려도 이전 반복음을 같은 자리에서 찾아 끌 수 있어서 "끄기를 눌러도 계속 울리는" 일이 없다.
+const audio = (window.__cafeguardAudio ??= { ctx: null, timer: null });
 
 function beep() {
+  const { ctx } = audio;
+  if (!ctx) return;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = "square";
@@ -17,26 +21,17 @@ function beep() {
 // 클릭 이벤트 안에서 불러야 브라우저가 소리를 허용한다.
 // withBeep이면 켜졌는지 알 수 있게 짧게 한 번 울린다.
 export function unlockSound(withBeep = false) {
-  ctx ??= new AudioContext();
-  const ready = ctx.resume();
+  audio.ctx ??= new AudioContext();
+  const ready = audio.ctx.resume();
   if (withBeep) ready.then(beep);
 }
 
-// 개발 중 코드가 바뀌어 이 모듈이 교체되면, 이전 모듈이 켜 둔 반복음은 새 모듈에서 끌 수 없다.
-// 교체 직전에 반복음을 멈춰서 "끄기를 눌러도 계속 울리는" 상황을 막는다.
-if (import.meta.hot) {
-  import.meta.hot.dispose(() => {
-    clearInterval(timer);
-    timer = null;
-  });
-}
-
 export function setAlarmSound(on) {
-  if (on && !timer && ctx) {
+  if (on && !audio.timer && audio.ctx) {
     beep();
-    timer = setInterval(beep, 500);
-  } else if (!on && timer) {
-    clearInterval(timer);
-    timer = null;
+    audio.timer = setInterval(beep, 500);
+  } else if (!on && audio.timer) {
+    clearInterval(audio.timer);
+    audio.timer = null;
   }
 }

@@ -89,6 +89,14 @@ function App() {
       // 저장이 막힌 브라우저면 이번 화면에서만 유지한다
     }
   }, [soundPref]);
+  // 같은 브라우저에 관제 화면 탭이 여러 개 열려 있어도 한 곳에서 끄면 모두 꺼지게 맞춘다
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === SOUND_PREF_KEY) setSoundPref(e.newValue !== "off");
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
   // 브라우저는 사용자가 한 번 클릭해야 소리를 낼 수 있으므로, 화면 첫 클릭 때 오디오를 준비한다.
   const [audioReady, setAudioReady] = useState(false);
   useEffect(() => {
@@ -101,37 +109,37 @@ function App() {
     return () => window.removeEventListener("pointerdown", unlock);
   }, [audioReady]);
   const soundOn = soundPref && audioReady;
-  const [muted, setMuted] = useState(false);
   const alarmTags = gate?.online ? tags.filter((t) => t.state === "ALARM") : [];
   const alarming = alarmTags.length > 0;
 
-  // 경보가 끝나면 음소거를 풀어서 다음 경보는 다시 울리게 한다
-  const [prevAlarming, setPrevAlarming] = useState(alarming);
-  if (alarming !== prevAlarming) {
-    setPrevAlarming(alarming);
-    if (!alarming) setMuted(false);
-  }
-
   useEffect(() => {
-    setAlarmSound(alarming && soundOn && !muted);
+    setAlarmSound(alarming && soundOn);
     document.title = alarming ? "🚨 경보 - CafeGuard" : "CafeGuard";
-  }, [alarming, soundOn, muted]);
+  }, [alarming, soundOn]);
 
   useEffect(() => () => setAlarmSound(false), []);
 
-  // 경보음(화면 소리) 켜기 ↔ 끄기. 켤 때는 음소거도 풀고 확인음을 한 번 울린다.
+  // 경보음(화면 소리) 켜기 ↔ 끄기. 끌 때는 서버 응답을 기다리지 않고 그 자리에서 바로 멈춘다.
   const toggleSound = () => {
-    if (!soundPref) {
-      unlockSound(true);
+    if (soundPref) {
+      setAlarmSound(false);
+    } else {
+      unlockSound(true); // 켤 때는 확인음을 한 번 울린다
       setAudioReady(true);
-      setMuted(false);
     }
     setSoundPref(!soundPref);
   };
 
-  // 부저 알림(게이트 부저) 켜기 ↔ 끄기. 서버에 저장하면 게이트가 1초 안에 따른다.
+  // 부저 알림(게이트 부저) 켜기 ↔ 끄기. 버튼은 바로 바꾸고 서버 저장은 뒤에서 한다.
+  // 저장에 실패하면 원래 값으로 되돌린다. 게이트는 1초 안에 서버 값을 따른다.
   const toggleBuzzer = async () => {
-    setConfig(await saveConfig(gateId, { buzzer: !buzzerOn }));
+    const before = config;
+    setConfig({ ...config, buzzer: !buzzerOn });
+    try {
+      setConfig(await saveConfig(gateId, { buzzer: !buzzerOn }));
+    } catch {
+      setConfig(before);
+    }
   };
 
   const labels = Object.fromEntries(
@@ -147,9 +155,6 @@ function App() {
             {alarmTags.map((t) => t.label || t.tagId).join(", ")} 이(가) 출입문에
             접근했습니다
           </span>
-          {soundOn && !muted && (
-            <button onClick={() => setMuted(true)}>소리 끄기</button>
-          )}
         </div>
       )}
 

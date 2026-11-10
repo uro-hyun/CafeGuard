@@ -25,13 +25,6 @@
   font-size: 1.15rem;
 }
 
-.alarm-banner button {
-  margin-left: auto;
-  background: #fff;
-  color: var(--alarm);
-  border: none;
-}
-
 @keyframes flash {
   50% {
     background: #8f1c14;
