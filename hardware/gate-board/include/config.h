@@ -32,12 +32,13 @@ constexpr uint32_t FORGET_MS = 30000; // 이 시간 동안 안 보이는 태그�
 
 // ───────── 통신 주기 ─────────
 constexpr uint32_t STATUS_INTERVAL_MS = 1000;
-constexpr uint32_t CONFIG_INTERVAL_MS = 5000;
+constexpr uint32_t CONFIG_INTERVAL_MS = 1000;  // 대시보드에서 바꾼 설정(경보음 끄기 등)이 1초 안에 반영되도록
 constexpr uint32_t HTTP_TIMEOUT_MS = 2000;
 
 // ───────── 게이트 감지 설정 (서버 대시보드에서 바꿀 수 있음) ─────────
 struct FenceConfig {
   bool armed = true;            // 경계 모드. false면 경보(부저)를 울리지 않는다
+  bool buzzer = true;           // 경보음. false면 경보 상태여도 부저는 조용히 (LED만 점멸)
   int warnRssi = -65;           // 이보다 강하면 주의 (다가오는 중)
   int alarmRssi = -58;          // 이보다 강한 상태가 alarmHoldMs 동안 이어지면 경보
   uint8_t windowSize = 5;       // 이동 평균에 쓰는 최근 샘플 수 N (출입문은 빠르게 지나가므로 작게)

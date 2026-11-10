@@ -8,5 +8,6 @@
 //   경보 (태그가 출입문 바로 앞): 빨간 LED 점멸 + 부저 단속음
 namespace indicator {
 void begin();
-void update(TagState worst, int tagCount, uint32_t now);
+// buzzerEnabled가 false면 경보 중에도 부저는 울리지 않고 LED만 점멸한다
+void update(TagState worst, int tagCount, bool buzzerEnabled, uint32_t now);
 }

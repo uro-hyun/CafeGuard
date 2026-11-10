@@ -14,9 +14,21 @@ function beep() {
   osc.stop(ctx.currentTime + 0.2);
 }
 
-export function unlockSound() {
+// 클릭 이벤트 안에서 불러야 브라우저가 소리를 허용한다.
+// withBeep이면 켜졌는지 알 수 있게 짧게 한 번 울린다.
+export function unlockSound(withBeep = false) {
   ctx ??= new AudioContext();
-  ctx.resume();
+  const ready = ctx.resume();
+  if (withBeep) ready.then(beep);
+}
+
+// 개발 중 코드가 바뀌어 이 모듈이 교체되면, 이전 모듈이 켜 둔 반복음은 새 모듈에서 끌 수 없다.
+// 교체 직전에 반복음을 멈춰서 "끄기를 눌러도 계속 울리는" 상황을 막는다.
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    clearInterval(timer);
+    timer = null;
+  });
 }
 
 export function setAlarmSound(on) {

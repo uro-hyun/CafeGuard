@@ -57,7 +57,13 @@ void loop() {
 
   int tagCount = 0;
   TagState worst = tracker::worstState(&tagCount);
-  indicator::update(worst, tagCount, now);
+  static bool buzzerEnabled = true;
+  static uint32_t lastCfgRead = 0;
+  if (now - lastCfgRead >= 100) {  // 설정은 가끔 바뀌므로 0.1초마다만 읽는다
+    lastCfgRead = now;
+    buzzerEnabled = tracker::getConfig().buzzer;
+  }
+  indicator::update(worst, tagCount, buzzerEnabled, now);
 
   delay(10);
 }

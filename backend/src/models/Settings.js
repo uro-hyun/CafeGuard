@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 // 신호가 강할수록 태그가 문에 가깝다: warnRssi(주의) < alarmRssi(경보)
 const DEFAULT_SETTINGS = {
   armed: true,
+  buzzer: true, // 경보음(게이트 부저 + 대시보드 소리) 켜기/끄기
   warnRssi: -65,
   alarmRssi: -58,
   windowSize: 5,
@@ -15,6 +16,7 @@ const settingsSchema = new mongoose.Schema(
   {
     gateId: { type: String, required: true, unique: true },
     armed: Boolean,
+    buzzer: Boolean,
     warnRssi: Number,
     alarmRssi: Number,
     windowSize: Number,

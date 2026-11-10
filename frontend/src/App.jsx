@@ -62,7 +62,20 @@ function App() {
     setTimeout(() => setToasts((list) => list.filter((t) => !fresh.includes(t))), 5000);
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [soundOn, setSoundOn] = useState(false);
+  // 경보음 켜기/끄기는 서버 설정(buzzer)에 저장되어 게이트 부저와 대시보드 소리를 함께 제어한다.
+  const buzzerOn = config?.buzzer ?? true;
+  // 브라우저는 사용자가 한 번 클릭해야 소리를 낼 수 있으므로, 화면 첫 클릭 때 오디오를 준비한다.
+  const [audioReady, setAudioReady] = useState(false);
+  useEffect(() => {
+    if (audioReady) return;
+    const unlock = () => {
+      unlockSound();
+      setAudioReady(true);
+    };
+    window.addEventListener("pointerdown", unlock, { once: true });
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, [audioReady]);
+  const soundOn = buzzerOn && audioReady;
   const [muted, setMuted] = useState(false);
   const alarmTags = gate?.online ? tags.filter((t) => t.state === "ALARM") : [];
   const alarming = alarmTags.length > 0;
@@ -81,9 +94,16 @@ function App() {
 
   useEffect(() => () => setAlarmSound(false), []);
 
-  const enableSound = () => {
-    unlockSound();
-    setSoundOn(true);
+  // 경보음 켜기 ↔ 끄기 토글. 서버에 저장하면 게이트 부저도 1초 안에 따라 켜지거나 꺼진다.
+  // 켤 때는 음소거도 풀고 확인음을 한 번 울린다.
+  const toggleSound = async () => {
+    const next = !buzzerOn;
+    if (next) {
+      unlockSound(true);
+      setAudioReady(true);
+      setMuted(false);
+    }
+    setConfig(await saveConfig(gateId, { buzzer: next }));
   };
 
   const toggleArmed = async () => {
@@ -138,7 +158,16 @@ function App() {
               ))}
             </select>
           )}
-          {!soundOn && <button onClick={enableSound}>🔔 경보음 켜기</button>}
+          {config && (
+            <button
+              className={`sound-toggle ${buzzerOn ? "on" : ""}`}
+              onClick={toggleSound}
+              aria-pressed={buzzerOn}
+              title="게이트 부저와 이 화면의 경보음을 함께 켜고 끕니다"
+            >
+              {buzzerOn ? "🔕 경보음 끄기" : "🔔 경보음 켜기"}
+            </button>
+          )}
           {config && (
             <button
               className={`arm-toggle ${config.armed ? "armed" : ""}`}

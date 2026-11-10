@@ -6,11 +6,11 @@ const router = express.Router();
 
 // 게이트 → 서버: 현재 태그 상태 보고 (매초)
 router.post("/", (req, res) => {
-  const { gateId, armed, uptimeMs, wifiRssi, tags } = req.body ?? {};
+  const { gateId, armed, buzzer, uptimeMs, wifiRssi, tags } = req.body ?? {};
   if (typeof gateId !== "string" || !Array.isArray(tags)) {
     return res.status(400).json({ error: "gateId(string)와 tags(array)가 필요합니다" });
   }
-  updateGate({ gateId, armed, uptimeMs, wifiRssi, tags });
+  updateGate({ gateId, armed, buzzer, uptimeMs, wifiRssi, tags });
   res.json({ ok: true });
 });
 

@@ -52,6 +52,7 @@ void sendStatus() {
   JsonDocument doc;
   doc["gateId"] = GATE_ID;
   doc["armed"] = cfg.armed;
+  doc["buzzer"] = cfg.buzzer;
   doc["uptimeMs"] = millis();
   doc["wifiRssi"] = WiFi.RSSI();
   JsonArray arr = doc["tags"].to<JsonArray>();
@@ -84,6 +85,7 @@ void fetchConfig() {
   // 서버에 없는 값은 현재 값을 유지한다
   FenceConfig cfg = tracker::getConfig();
   cfg.armed = doc["armed"] | cfg.armed;
+  cfg.buzzer = doc["buzzer"] | cfg.buzzer;
   cfg.warnRssi = doc["warnRssi"] | cfg.warnRssi;
   cfg.alarmRssi = doc["alarmRssi"] | cfg.alarmRssi;
   cfg.windowSize = doc["windowSize"] | cfg.windowSize;

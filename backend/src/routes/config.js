@@ -18,6 +18,10 @@ function validate(body, current) {
     if (typeof body.armed !== "boolean") return { error: "armed는 true/false여야 합니다" };
     values.armed = body.armed;
   }
+  if (body.buzzer !== undefined) {
+    if (typeof body.buzzer !== "boolean") return { error: "buzzer는 true/false여야 합니다" };
+    values.buzzer = body.buzzer;
+  }
   for (const [key, [min, max]] of Object.entries(RANGES)) {
     if (body[key] === undefined) continue;
     const n = Number(body[key]);
@@ -35,7 +39,7 @@ router.get("/:gateId", async (req, res) => {
   res.json(await getSettings(req.params.gateId));
 });
 
-// 대시보드 → 서버: 감지 설정 변경 (게이트는 5초 안에 가져가 적용)
+// 대시보드 → 서버: 감지 설정 변경 (게이트는 1초 안에 가져가 적용)
 router.put("/:gateId", async (req, res) => {
   const current = await getSettings(req.params.gateId);
   const { values, error } = validate(req.body ?? {}, current);

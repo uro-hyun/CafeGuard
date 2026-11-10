@@ -34,7 +34,7 @@ void begin() {
   digitalWrite(PIN_BUZZER, BUZZER_ACTIVE_LOW ? HIGH : LOW);
 }
 
-void update(TagState worst, int tagCount, uint32_t now) {
+void update(TagState worst, int tagCount, bool buzzerEnabled, uint32_t now) {
   if (tagCount == 0) {
     setLeds((now / 1000) % 2 == 0, false, false);
     setBuzzer(false);
@@ -53,7 +53,7 @@ void update(TagState worst, int tagCount, uint32_t now) {
     case TagState::Alarm: {
       bool phase = (now / 250) % 2 == 0;  // 0.25초 간격 점멸
       setLeds(false, false, phase);
-      setBuzzer(phase);
+      setBuzzer(phase && buzzerEnabled);
       break;
     }
   }
