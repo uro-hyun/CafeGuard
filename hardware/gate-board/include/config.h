@@ -30,6 +30,12 @@ constexpr int SPIKE_CLAMP_DB = 10;    // 1차 필터: 한 번에 이만큼 넘�
 constexpr int HYSTERESIS_DB = 2;      // 상태 해제 시 임계값보다 이만큼 더 약해야 함 (깜빡임 방지)
 constexpr uint32_t FORGET_MS = 30000; // 이 시간 동안 안 보이는 태그는 목록에서 삭제
 
+// ───────── 서버 연결 방식 ─────────
+// false: USB 케이블(시리얼)로 PC와 통신한다. PC에서 backend/scripts/serial-bridge.js가 서버로 중계.
+//        와이파이 대역·IP가 바뀌어도 상관없고, Wi-Fi를 켜지 않아 부팅 시 전원 부족 재부팅도 줄어든다.
+// true : Wi-Fi로 secrets.h의 SERVER_URL에 직접 HTTP 요청을 보낸다.
+constexpr bool USE_WIFI = false;
+
 // ───────── 통신 주기 ─────────
 constexpr uint32_t STATUS_INTERVAL_MS = 1000;
 constexpr uint32_t CONFIG_INTERVAL_MS = 1000;  // 대시보드에서 바꾼 설정(경보음 끄기 등)이 1초 안에 반영되도록

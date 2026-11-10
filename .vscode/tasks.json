@@ -1,5 +1,6 @@
 {
-  // Ctrl+Shift+B → 백엔드(5000)와 대시보드(5173)를 각각 터미널에서 실행
+  // Ctrl+Shift+B → 백엔드(5000), 대시보드(5173), USB 시리얼 브리지를 각각 터미널에서 실행
+  // 펌웨어를 업로드할 때는 COM 포트를 비워야 하므로 "bridge" 터미널을 먼저 종료한다
   "version": "2.0.0",
   "tasks": [
     {
@@ -19,8 +20,16 @@
       "problemMatcher": []
     },
     {
+      "label": "bridge",
+      "type": "shell",
+      "command": "npm run bridge -- --quiet",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
       "label": "CafeGuard 서버 실행",
-      "dependsOn": ["backend", "frontend"],
+      "dependsOn": ["backend", "frontend", "bridge"],
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": []
     }

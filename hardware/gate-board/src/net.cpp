@@ -18,7 +18,25 @@ namespace {
 
 QueueHandle_t eventQueue;
 
-bool postJson(const char* path, const JsonDocument& doc) {
+// ───────── 전송 계층 ─────────
+// USB 모드: 한 줄짜리 명령으로 시리얼에 쓴다. PC의 serial-bridge.js가 읽어서 서버로 넘긴다.
+//   게이트 → PC : "@POST /api/status {json}"
+//   PC → 게이트 : "@CONFIG {json}"   (서버의 감지 설정)
+// 일반 로그([rssi], [fsm] 등)와 섞여도 브리지는 '@'로 시작하는 줄만 처리한다.
+
+bool postSerial(const char* path, const JsonDocument& doc) {
+  String body;
+  serializeJson(doc, body);  // String에 직렬화하면 내용을 덮어쓰므로 따로 만든 뒤 붙인다
+  String line = "@POST ";
+  line += path;
+  line += ' ';
+  line += body;
+  line += '\n';
+  Serial.print(line);  // 한 번에 써야 다른 태스크의 로그와 줄이 섞이지 않는다
+  return true;
+}
+
+bool postHttp(const char* path, const JsonDocument& doc) {
   String body;
   serializeJson(doc, body);
 
@@ -34,6 +52,12 @@ bool postJson(const char* path, const JsonDocument& doc) {
   }
   return true;
 }
+
+bool postJson(const char* path, const JsonDocument& doc) {
+  return USE_WIFI ? postHttp(path, doc) : postSerial(path, doc);
+}
+
+// ───────── 보낼 내용 ─────────
 
 bool sendEvent(const TagEvent& e) {
   JsonDocument doc;
@@ -53,6 +77,7 @@ void sendStatus() {
 
   JsonDocument doc;
   doc["gateId"] = GATE_ID;
+  doc["link"] = USE_WIFI ? "wifi" : "usb";
   doc["armed"] = cfg.armed;
   doc["buzzer"] = cfg.buzzer;
   // 대시보드가 "게이트에 반영됨"을 확인할 수 있도록 지금 적용 중인 감도도 함께 보낸다
@@ -60,7 +85,7 @@ void sendStatus() {
   doc["alarmRssi"] = cfg.alarmRssi;
   doc["windowSize"] = cfg.windowSize;
   doc["uptimeMs"] = millis();
-  doc["wifiRssi"] = WiFi.RSSI();
+  if (USE_WIFI) doc["wifiRssi"] = WiFi.RSSI();
   JsonArray arr = doc["tags"].to<JsonArray>();
   for (int i = 0; i < n; i++) {
     JsonObject o = arr.add<JsonObject>();
@@ -74,20 +99,9 @@ void sendStatus() {
   postJson("/api/status", doc);
 }
 
-void fetchConfig() {
-  HTTPClient http;
-  http.setTimeout(HTTP_TIMEOUT_MS);
-  http.begin(String(SERVER_URL) + "/api/config/" + GATE_ID);
-  int code = http.GET();
-  if (code != 200) {
-    http.end();
-    return;
-  }
-  JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, http.getStream());
-  http.end();
-  if (err) return;
+// ───────── 받은 설정 적용 ─────────
 
+void applyConfig(const JsonDocument& doc) {
   // 서버에 없는 값은 현재 값을 유지한다
   FenceConfig cfg = tracker::getConfig();
   cfg.armed = doc["armed"] | cfg.armed;
@@ -117,7 +131,63 @@ void fetchConfig() {
   }
 }
 
-void netTask(void*) {
+void fetchConfigHttp() {
+  HTTPClient http;
+  http.setTimeout(HTTP_TIMEOUT_MS);
+  http.begin(String(SERVER_URL) + "/api/config/" + GATE_ID);
+  int code = http.GET();
+  if (code != 200) {
+    http.end();
+    return;
+  }
+  JsonDocument doc;
+  DeserializationError err = deserializeJson(doc, http.getStream());
+  http.end();
+  if (!err) applyConfig(doc);
+}
+
+// PC 브리지가 보낸 "@CONFIG {json}" 줄을 읽어 적용한다
+void readSerialConfig() {
+  static String line;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\r') continue;
+    if (c != '\n') {
+      if (line.length() < 1024) line += c;
+      continue;
+    }
+    if (line.startsWith("@CONFIG ")) {
+      JsonDocument doc;
+      if (!deserializeJson(doc, line.c_str() + 8)) {
+        static bool first = true;
+        if (first) Serial.println("[net] PC 브리지 연결됨, 서버 설정 수신");
+        first = false;
+        applyConfig(doc);
+      }
+    }
+    line = "";
+  }
+}
+
+// ───────── 통신 태스크 ─────────
+
+void usbTask(void*) {
+  Serial.println("[net] USB 시리얼 모드 (PC에서 serial-bridge.js 실행 필요)");
+  uint32_t lastStatus = 0;
+  TagEvent e;
+  for (;;) {
+    readSerialConfig();
+    while (xQueueReceive(eventQueue, &e, 0) == pdTRUE) sendEvent(e);
+    uint32_t now = millis();
+    if (now - lastStatus >= STATUS_INTERVAL_MS) {
+      lastStatus = now;
+      sendStatus();
+    }
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
+}
+
+void wifiTask(void*) {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -146,7 +216,7 @@ void netTask(void*) {
     uint32_t now = millis();
     if (now - lastConfig >= CONFIG_INTERVAL_MS) {
       lastConfig = now;
-      fetchConfig();
+      fetchConfigHttp();
     }
     if (now - lastStatus >= STATUS_INTERVAL_MS) {
       lastStatus = now;
@@ -162,7 +232,7 @@ namespace net {
 
 void begin() {
   eventQueue = xQueueCreate(16, sizeof(TagEvent));
-  xTaskCreatePinnedToCore(netTask, "net", 8192, nullptr, 1, nullptr, 1);
+  xTaskCreatePinnedToCore(USE_WIFI ? wifiTask : usbTask, "net", 8192, nullptr, 1, nullptr, 1);
 }
 
 void queueEvent(const TagEvent& e) { xQueueSend(eventQueue, &e, 0); }

@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "simulate": "node scripts/simulate-gate.js"
+    "simulate": "node scripts/simulate-gate.js",
+    "bridge": "node scripts/serial-bridge.js"
   },
   "keywords": [],
   "author": "",
@@ -16,7 +17,8 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "mongoose": "^9.11.2"
+    "mongoose": "^9.11.2",
+    "serialport": "^12.0.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

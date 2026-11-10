@@ -7,13 +7,14 @@ const router = express.Router();
 
 // 게이트 → 서버: 현재 태그 상태 보고 (매초)
 router.post("/", (req, res) => {
-  const { gateId, armed, buzzer, warnRssi, alarmRssi, windowSize, uptimeMs, wifiRssi, tags } =
+  const { gateId, link, armed, buzzer, warnRssi, alarmRssi, windowSize, uptimeMs, wifiRssi, tags } =
     req.body ?? {};
   if (typeof gateId !== "string" || !Array.isArray(tags)) {
     return res.status(400).json({ error: "gateId(string)와 tags(array)가 필요합니다" });
   }
   // warnRssi/alarmRssi/windowSize: 게이트가 실제로 적용 중인 감도 (대시보드의 반영 확인용)
-  updateGate({ gateId, armed, buzzer, warnRssi, alarmRssi, windowSize, uptimeMs, wifiRssi, tags });
+  // link: "usb"(시리얼 브리지 경유) 또는 "wifi"
+  updateGate({ gateId, link, armed, buzzer, warnRssi, alarmRssi, windowSize, uptimeMs, wifiRssi, tags });
   res.json({ ok: true });
 
   // 태그가 새로 보이거나 사라졌으면 이벤트 기록에 남긴다 (응답은 이미 보냈으므로 실패해도 게이트에 영향 없음)

@@ -219,7 +219,7 @@ function App() {
               ? "온라인"
               : `오프라인 (${Math.round(gate.lastReportAgoMs / 1000)}초 전 마지막 보고)`}
             {gate.online &&
-              ` · Wi-Fi ${gate.wifiRssi} dBm · 태그 ${tags.length}개`}
+              ` · ${gate.link === "usb" || gate.wifiRssi == null ? "USB 연결" : `Wi-Fi ${gate.wifiRssi} dBm`} · 태그 ${tags.length}개`}
           </span>
         ) : (
           <span>게이트 보드의 보고를 기다리는 중...</span>
