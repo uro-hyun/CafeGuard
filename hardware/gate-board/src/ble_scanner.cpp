@@ -8,6 +8,20 @@ namespace {
 
 QueueHandle_t queue;
 
+// 허용 MAC 목록. 서버 통신 태스크가 쓰고 NimBLE 태스크가 읽으므로 짧은 임계 구역으로 보호한다.
+portMUX_TYPE allowMux = portMUX_INITIALIZER_UNLOCKED;
+char allowed[MAX_TAGS][18];
+int allowedCount = 0;
+
+bool isAllowed(const char* mac) {
+  bool ok = false;
+  portENTER_CRITICAL(&allowMux);
+  if (allowedCount == 0) ok = true;
+  for (int i = 0; i < allowedCount && !ok; i++) ok = strcmp(allowed[i], mac) == 0;
+  portEXIT_CRITICAL(&allowMux);
+  return ok;
+}
+
 class ScanCallbacks : public NimBLEScanCallbacks {
   void onResult(const NimBLEAdvertisedDevice* dev) override {
     if (!dev->haveName()) return;
@@ -15,8 +29,9 @@ class ScanCallbacks : public NimBLEScanCallbacks {
     if (name.rfind(TAG_NAME_PREFIX, 0) != 0) return;
 
     RssiSample s;
-    strlcpy(s.id, name.c_str(), sizeof(s.id));
     strlcpy(s.mac, dev->getAddress().toString().c_str(), sizeof(s.mac));
+    if (!isAllowed(s.mac)) return;  // 이름은 맞지만 등록되지 않은 기기
+    strlcpy(s.id, name.c_str(), sizeof(s.id));
     s.rssi = dev->getRSSI();
     xQueueSend(queue, &s, 0);  // 큐가 꽉 차면 이번 샘플은 버린다
   }
@@ -45,6 +60,14 @@ void begin(QueueHandle_t sampleQueue) {
   scan->setWindow(70);
   scan->setMaxResults(0);  // 결과를 메모리에 쌓지 않고 콜백만 받는다
   scan->start(0, false, true);
+}
+
+void setAllowedMacs(const char (*macs)[18], int count) {
+  if (count > MAX_TAGS) count = MAX_TAGS;
+  portENTER_CRITICAL(&allowMux);
+  for (int i = 0; i < count; i++) strlcpy(allowed[i], macs[i], sizeof(allowed[i]));
+  allowedCount = count;
+  portEXIT_CRITICAL(&allowMux);
 }
 
 }  // namespace ble_scanner

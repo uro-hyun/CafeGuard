@@ -5,6 +5,7 @@ import { usePolling } from "./usePolling";
 import TagCard from "./components/TagCard";
 import SettingsPanel from "./components/SettingsPanel";
 import EventLog from "./components/EventLog";
+import TagLockPanel from "./components/TagLockPanel";
 import "./App.css";
 
 const DEFAULT_GATE_ID = "gate-01";
@@ -238,6 +239,7 @@ function App() {
         </section>
         <aside className="side">
           <SettingsPanel gateId={gateId} config={config} onSaved={setConfig} />
+          <TagLockPanel gateId={gateId} config={config} tags={tags} onSaved={setConfig} />
           <EventLog events={events} labels={labels} />
         </aside>
       </main>

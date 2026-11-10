@@ -385,3 +385,29 @@
   border-color: var(--warning);
   background: var(--warning-bg);
 }
+
+/* 감지할 태그 고정 */
+.tag-lock button {
+  width: 100%;
+}
+
+.tag-lock-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.tag-lock-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.tag-lock-list code {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+}

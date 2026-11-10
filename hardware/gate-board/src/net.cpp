@@ -4,6 +4,8 @@
 #include <HTTPClient.h>
 #include <WiFi.h>
 
+#include "ble_scanner.h"
+
 #if __has_include("secrets.h")
 #include "secrets.h"
 #else
@@ -92,6 +94,23 @@ void fetchConfig() {
   cfg.alarmHoldMs = doc["alarmHoldMs"] | cfg.alarmHoldMs;
   cfg.lostMs = doc["lostMs"] | cfg.lostMs;
   tracker::setConfig(cfg);
+
+  // 등록된 태그 보드 주소만 받도록 스캐너에 넘긴다 (서버에 목록이 없으면 그대로 둔다)
+  JsonArrayConst list = doc["tagMacs"].as<JsonArrayConst>();
+  if (!list.isNull()) {
+    char macs[MAX_TAGS][18];
+    int n = 0;
+    for (JsonVariantConst v : list) {
+      const char* m = v.as<const char*>();
+      if (m && n < MAX_TAGS) strlcpy(macs[n++], m, sizeof(macs[0]));
+    }
+    static int lastCount = -1;
+    if (n != lastCount) {
+      Serial.printf("[net] 감지 허용 태그 %d개%s\n", n, n == 0 ? " (이름만 확인)" : "");
+      lastCount = n;
+    }
+    ble_scanner::setAllowedMacs(macs, n);
+  }
 }
 
 void netTask(void*) {

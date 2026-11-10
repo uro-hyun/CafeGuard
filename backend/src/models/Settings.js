@@ -10,6 +10,8 @@ const DEFAULT_SETTINGS = {
   windowSize: 10,
   alarmHoldMs: 0,
   lostMs: 1000,
+  // 감지할 태그 보드의 BLE 주소(MAC). 비어 있으면 이름(CAFE_GUARD_TAG...)만 보고 모두 받는다.
+  tagMacs: [],
 };
 
 const settingsSchema = new mongoose.Schema(
@@ -22,6 +24,7 @@ const settingsSchema = new mongoose.Schema(
     windowSize: Number,
     alarmHoldMs: Number,
     lostMs: Number,
+    tagMacs: [String],
   },
   { timestamps: true }
 );

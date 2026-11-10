@@ -8,7 +8,7 @@ const FIELDS = [
     help: "이보다 강하면 부저 경보 (출입문 바로 앞)" },
 ];
 
-// 출입문 감지 감도 조절. 저장하면 게이트가 5초 안에 가져가 적용한다.
+// 출입문 감지 감도 조절. 저장하면 게이트가 1초 안에 가져가 적용한다.
 export default function SettingsPanel({ gateId, config, onSaved }) {
   const [draft, setDraft] = useState(config);
   const [message, setMessage] = useState(null);
