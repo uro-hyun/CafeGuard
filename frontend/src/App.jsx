@@ -11,6 +11,7 @@ const DEFAULT_GATE_ID = "gate-01";
 // 이 시간 넘게 신호가 없는 태그는 전원이 꺼졌거나 사라진 것으로 보고 화면에서 뺀다.
 // (게이트는 30초 동안 목록에 남겨 두므로 화면 쪽에서 먼저 거른다)
 const TAG_VISIBLE_MS = 5000;
+const SOUND_PREF_KEY = "cafeguard.sound";
 
 // 게이트의 마지막 보고 이후 흐른 시간까지 더해 실제로 태그를 못 본 시간을 구한다
 const visibleTags = (g) =>
@@ -71,8 +72,23 @@ function App() {
     setTimeout(() => setToasts((list) => list.filter((t) => !fresh.includes(t))), 5000);
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 경보음 켜기/끄기는 서버 설정(buzzer)에 저장되어 게이트 부저와 대시보드 소리를 함께 제어한다.
+  // 부저 알림: 게이트 보드 부저. 서버 설정(buzzer)에 저장되어 게이트가 1초 안에 따른다.
   const buzzerOn = config?.buzzer ?? true;
+  // 경보음: 이 화면(PC 스피커)의 소리. 화면마다 따로 정하고 브라우저에 기억해 둔다.
+  const [soundPref, setSoundPref] = useState(() => {
+    try {
+      return localStorage.getItem(SOUND_PREF_KEY) !== "off";
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(SOUND_PREF_KEY, soundPref ? "on" : "off");
+    } catch {
+      // 저장이 막힌 브라우저면 이번 화면에서만 유지한다
+    }
+  }, [soundPref]);
   // 브라우저는 사용자가 한 번 클릭해야 소리를 낼 수 있으므로, 화면 첫 클릭 때 오디오를 준비한다.
   const [audioReady, setAudioReady] = useState(false);
   useEffect(() => {
@@ -84,7 +100,7 @@ function App() {
     window.addEventListener("pointerdown", unlock, { once: true });
     return () => window.removeEventListener("pointerdown", unlock);
   }, [audioReady]);
-  const soundOn = buzzerOn && audioReady;
+  const soundOn = soundPref && audioReady;
   const [muted, setMuted] = useState(false);
   const alarmTags = gate?.online ? tags.filter((t) => t.state === "ALARM") : [];
   const alarming = alarmTags.length > 0;
@@ -103,16 +119,19 @@ function App() {
 
   useEffect(() => () => setAlarmSound(false), []);
 
-  // 경보음 켜기 ↔ 끄기 토글. 서버에 저장하면 게이트 부저도 1초 안에 따라 켜지거나 꺼진다.
-  // 켤 때는 음소거도 풀고 확인음을 한 번 울린다.
-  const toggleSound = async () => {
-    const next = !buzzerOn;
-    if (next) {
+  // 경보음(화면 소리) 켜기 ↔ 끄기. 켤 때는 음소거도 풀고 확인음을 한 번 울린다.
+  const toggleSound = () => {
+    if (!soundPref) {
       unlockSound(true);
       setAudioReady(true);
       setMuted(false);
     }
-    setConfig(await saveConfig(gateId, { buzzer: next }));
+    setSoundPref(!soundPref);
+  };
+
+  // 부저 알림(게이트 부저) 켜기 ↔ 끄기. 서버에 저장하면 게이트가 1초 안에 따른다.
+  const toggleBuzzer = async () => {
+    setConfig(await saveConfig(gateId, { buzzer: !buzzerOn }));
   };
 
   const labels = Object.fromEntries(
@@ -163,14 +182,22 @@ function App() {
               ))}
             </select>
           )}
+          <button
+            className={`sound-toggle ${soundPref ? "on" : ""}`}
+            onClick={toggleSound}
+            aria-pressed={soundPref}
+            title="이 화면(PC 스피커)의 경보음을 켜고 끕니다"
+          >
+            {soundPref ? "🔕 경보음 끄기" : "🔔 경보음 켜기"}
+          </button>
           {config && (
             <button
               className={`sound-toggle ${buzzerOn ? "on" : ""}`}
-              onClick={toggleSound}
+              onClick={toggleBuzzer}
               aria-pressed={buzzerOn}
-              title="게이트 부저와 이 화면의 경보음을 함께 켜고 끕니다"
+              title="출입문 게이트 보드의 부저를 켜고 끕니다"
             >
-              {buzzerOn ? "🔕 경보음 끄기" : "🔔 경보음 켜기"}
+              {buzzerOn ? "🔇 부저 알림 끄기" : "📢 부저 알림 켜기"}
             </button>
           )}
         </div>

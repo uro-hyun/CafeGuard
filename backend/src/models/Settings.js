@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
 // 신호가 강할수록 태그가 문에 가깝다: warnRssi(주의) < alarmRssi(경보)
 const DEFAULT_SETTINGS = {
   armed: true,
-  buzzer: true, // 경보음(게이트 부저 + 대시보드 소리) 켜기/끄기
+  buzzer: true, // 부저 알림: 게이트 보드 부저 켜기/끄기 (대시보드 경보음은 화면마다 따로)
   warnRssi: -65,
   alarmRssi: -58,
   windowSize: 10,
