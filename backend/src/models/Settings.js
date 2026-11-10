@@ -7,7 +7,7 @@ const DEFAULT_SETTINGS = {
   buzzer: true, // 경보음(게이트 부저 + 대시보드 소리) 켜기/끄기
   warnRssi: -65,
   alarmRssi: -58,
-  windowSize: 5,
+  windowSize: 10,
   alarmHoldMs: 0,
   lostMs: 1000,
 };

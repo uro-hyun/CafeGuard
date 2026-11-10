@@ -41,7 +41,7 @@ struct FenceConfig {
   bool buzzer = true;           // 경보음. false면 경보 상태여도 부저는 조용히 (LED만 점멸)
   int warnRssi = -65;           // 이보다 강하면 주의 (다가오는 중)
   int alarmRssi = -58;          // 이보다 강한 상태가 alarmHoldMs 동안 이어지면 경보
-  uint8_t windowSize = 5;       // 이동 평균에 쓰는 최근 샘플 수 N (출입문은 빠르게 지나가므로 작게)
+  uint8_t windowSize = 10;      // 이동 평균에 쓰는 최근 샘플 수 N (주변 2.4GHz 기기 간섭으로 튀는 값을 고르게)
   uint32_t alarmHoldMs = 0;     // 강한 신호가 이만큼 지속돼야 경보 (0 = 즉시, 튐은 필터·MIN_SAMPLES로 거름)
   uint32_t lostMs = 1000;       // 신호가 이만큼 끊기면 멀어진 것으로 보고 정상으로 복귀
 };
