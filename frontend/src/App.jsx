@@ -106,10 +106,6 @@ function App() {
     setConfig(await saveConfig(gateId, { buzzer: next }));
   };
 
-  const toggleArmed = async () => {
-    setConfig(await saveConfig(gateId, { armed: !config.armed }));
-  };
-
   const labels = Object.fromEntries(
     gates.flatMap((g) => g.tags.map((t) => [t.tagId, t.label])),
   );
@@ -166,14 +162,6 @@ function App() {
               title="게이트 부저와 이 화면의 경보음을 함께 켜고 끕니다"
             >
               {buzzerOn ? "🔕 경보음 끄기" : "🔔 경보음 켜기"}
-            </button>
-          )}
-          {config && (
-            <button
-              className={`arm-toggle ${config.armed ? "armed" : ""}`}
-              onClick={toggleArmed}
-            >
-              {config.armed ? "경계 중" : "경계 해제됨"}
             </button>
           )}
         </div>

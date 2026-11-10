@@ -63,17 +63,6 @@
   gap: 8px;
 }
 
-.arm-toggle {
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.arm-toggle.armed {
-  background: var(--normal);
-  border-color: var(--normal);
-  color: #fff;
-}
-
 .gate-status {
   display: flex;
   align-items: center;
