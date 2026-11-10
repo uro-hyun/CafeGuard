@@ -88,8 +88,7 @@ void fetchConfig() {
   cfg.alarmRssi = doc["alarmRssi"] | cfg.alarmRssi;
   cfg.windowSize = doc["windowSize"] | cfg.windowSize;
   cfg.alarmHoldMs = doc["alarmHoldMs"] | cfg.alarmHoldMs;
-  cfg.warnLostMs = doc["warnLostMs"] | cfg.warnLostMs;
-  cfg.alarmLostMs = doc["alarmLostMs"] | cfg.alarmLostMs;
+  cfg.lostMs = doc["lostMs"] | cfg.lostMs;
   tracker::setConfig(cfg);
 }
 

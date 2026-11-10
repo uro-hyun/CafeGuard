@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getConfig, getEvents, getStatus, saveConfig } from "./api";
 import { setAlarmSound, unlockSound } from "./alarmSound";
 import { usePolling } from "./usePolling";
@@ -42,6 +42,26 @@ function App() {
     };
   }, [gateId, config]);
 
+  // 태그 보드가 새로 감지되면 잠깐 알림을 띄운다. 첫 로딩 때 이미 있던 태그는 알리지 않는다.
+  const [toasts, setToasts] = useState([]);
+  const knownTags = useRef(null);
+  useEffect(() => {
+    if (!status) return;
+    const current = new Map(
+      gates.flatMap((g) => g.tags.map((t) => [`${g.gateId}/${t.tagId}`, t.label || t.tagId])),
+    );
+    const prev = knownTags.current;
+    knownTags.current = current;
+    if (!prev) return;
+    const added = [...current].filter(([key]) => !prev.has(key));
+    if (added.length === 0) return;
+    const now = Date.now();
+    const fresh = added.map(([key, name], i) => ({ id: `${key}-${now}-${i}`, name }));
+    setToasts((list) => [...list, ...fresh]);
+    // 1초마다 상태가 갱신되므로 정리 함수로 취소하지 않고 각 알림이 5초 뒤 스스로 사라지게 둔다
+    setTimeout(() => setToasts((list) => list.filter((t) => !fresh.includes(t))), 5000);
+  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const [soundOn, setSoundOn] = useState(false);
   const [muted, setMuted] = useState(false);
   const alarmTags = gate?.online ? tags.filter((t) => t.state === "ALARM") : [];
@@ -78,11 +98,10 @@ function App() {
     <div className={`app ${alarming ? "alarming" : ""}`}>
       {alarming && (
         <div className="alarm-banner" role="alert">
-          <strong>🚨 경보 (부저 울리는 중)</strong>
+          <strong>🚨 도난 경보</strong>
           <span>
-            {alarmTags
-              .map((t) => `${t.label || t.tagId} (${t.rssi} dBm)`)
-              .join(", ")}
+            {alarmTags.map((t) => t.label || t.tagId).join(", ")} 이(가) 출입문에
+            접근했습니다
           </span>
           {soundOn && !muted && (
             <button onClick={() => setMuted(true)}>소리 끄기</button>
@@ -90,10 +109,21 @@ function App() {
         </div>
       )}
 
+      {toasts.length > 0 && (
+        <div className="toasts" role="status">
+          {toasts.map((t) => (
+            <div key={t.id} className="toast">
+              <strong>📡 태그 연결됨</strong>
+              <span>{t.name} 이(가) 게이트에 감지되었습니다</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       <header className="topbar">
         <div>
           <h1>CafeGuard</h1>
-          <p>BLE 가상 펜싱 소지품 보호 대시보드</p>
+          <p>BLE 출입문 게이트 소지품 보호 대시보드</p>
         </div>
         <div className="topbar-actions">
           {gates.length > 1 && (
@@ -142,7 +172,7 @@ function App() {
         <section className="tags">
           {tags.length === 0 ? (
             <div className="panel empty">
-              감지된 태그가 없습니다. 태그 보드의 전원을 켜 주세요.
+              출입문 근처에 감지된 태그가 없습니다.
             </div>
           ) : (
             tags.map((t) => <TagCard key={t.tagId} tag={t} config={config} />)

@@ -8,9 +8,8 @@ const RANGES = {
   warnRssi: [-100, -30],
   alarmRssi: [-100, -30],
   windowSize: [1, 20],
-  alarmHoldMs: [0, 30000],
-  warnLostMs: [500, 60000],
-  alarmLostMs: [1000, 120000],
+  alarmHoldMs: [0, 10000],
+  lostMs: [300, 30000],
 };
 
 function validate(body, current) {
@@ -26,17 +25,17 @@ function validate(body, current) {
     values[key] = n;
   }
   const merged = { ...current, ...values };
-  if (merged.alarmRssi >= merged.warnRssi) return { error: "경보 임계값(alarmRssi)은 주의 임계값(warnRssi)보다 낮아야 합니다" };
-  if (merged.alarmLostMs <= merged.warnLostMs) return { error: "alarmLostMs는 warnLostMs보다 커야 합니다" };
+  // 출입문 게이트: 신호가 강할수록 가까우므로 경보 임계값이 주의 임계값보다 높아야 한다
+  if (merged.alarmRssi <= merged.warnRssi) return { error: "경보 임계값(alarmRssi)은 주의 임계값(warnRssi)보다 높아야 합니다" };
   return { values };
 }
 
-// 게이트·대시보드 → 서버: 펜스 설정 조회
+// 게이트·대시보드 → 서버: 감지 설정 조회
 router.get("/:gateId", async (req, res) => {
   res.json(await getSettings(req.params.gateId));
 });
 
-// 대시보드 → 서버: 펜스 설정 변경 (게이트는 5초 안에 가져가 적용)
+// 대시보드 → 서버: 감지 설정 변경 (게이트는 5초 안에 가져가 적용)
 router.put("/:gateId", async (req, res) => {
   const current = await getSettings(req.params.gateId);
   const { values, error } = validate(req.body ?? {}, current);

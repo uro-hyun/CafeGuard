@@ -24,6 +24,7 @@ class RssiFilter {
   }
 
   bool empty() const { return count_ == 0; }
+  int size() const { return count_; }
 
   float value() const {
     if (count_ == 0) return -127;

@@ -11,7 +11,7 @@ void setBuzzer(bool on) {
     if (on) tone(PIN_BUZZER, BUZZER_FREQ_HZ);
     else noTone(PIN_BUZZER);
   } else {
-    digitalWrite(PIN_BUZZER, on ? HIGH : LOW);
+    digitalWrite(PIN_BUZZER, on != BUZZER_ACTIVE_LOW ? HIGH : LOW);
   }
 }
 
@@ -31,7 +31,7 @@ void begin() {
   pinMode(PIN_LED_RED, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
   setLeds(false, false, false);
-  digitalWrite(PIN_BUZZER, LOW);
+  digitalWrite(PIN_BUZZER, BUZZER_ACTIVE_LOW ? HIGH : LOW);
 }
 
 void update(TagState worst, int tagCount, uint32_t now) {

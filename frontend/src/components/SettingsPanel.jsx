@@ -3,18 +3,12 @@ import { saveConfig } from "../api";
 
 const FIELDS = [
   { key: "warnRssi", label: "주의 임계값", unit: "dBm", min: -100, max: -30, step: 1,
-    help: "필터 RSSI가 이보다 약하면 주의" },
+    help: "필터 RSSI가 이보다 강하면 주의 (다가오는 중)" },
   { key: "alarmRssi", label: "경보 임계값", unit: "dBm", min: -100, max: -30, step: 1,
-    help: "이보다 약한 상태가 유지되면 경보" },
-  { key: "windowSize", label: "이동 평균 샘플 수", unit: "개", min: 1, max: 20, step: 1,
-    help: "클수록 안정적이지만 반응이 느려짐" },
-  { key: "alarmHoldMs", label: "경보 확정 시간", unit: "ms", min: 0, max: 10000, step: 500,
-    help: "약한 신호가 이만큼 지속돼야 경보" },
-  { key: "warnLostMs", label: "신호 유실 → 주의", unit: "ms", min: 500, max: 30000, step: 500 },
-  { key: "alarmLostMs", label: "신호 유실 → 경보", unit: "ms", min: 1000, max: 60000, step: 500 },
+    help: "이보다 강하면 부저 경보 (출입문 바로 앞)" },
 ];
 
-// 가상 펜스 감도 조절. 저장하면 게이트가 5초 안에 가져가 적용한다.
+// 출입문 감지 감도 조절. 저장하면 게이트가 5초 안에 가져가 적용한다.
 export default function SettingsPanel({ gateId, config, onSaved }) {
   const [draft, setDraft] = useState(config);
   const [message, setMessage] = useState(null);
@@ -32,6 +26,10 @@ export default function SettingsPanel({ gateId, config, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (draft.alarmRssi <= draft.warnRssi) {
+      setMessage({ ok: false, text: "경보 임계값은 주의 임계값보다 높아야(0에 가까워야) 합니다." });
+      return;
+    }
     try {
       const values = Object.fromEntries(FIELDS.map((f) => [f.key, draft[f.key]]));
       onSaved(await saveConfig(gateId, values));
@@ -43,7 +41,8 @@ export default function SettingsPanel({ gateId, config, onSaved }) {
 
   return (
     <form className="panel settings" onSubmit={submit}>
-      <h2>가상 펜스 감도</h2>
+      <h2>출입문 감지 감도</h2>
+      <p className="settings-hint">값을 낮출수록(−100에 가까울수록) 멀리서도 울립니다. 너무 자주 울리면 오른쪽으로 올려 주세요.</p>
       {FIELDS.map((f) => (
         <label key={f.key} className="slider-row">
           <span className="slider-label">

@@ -12,7 +12,7 @@ const toPercent = (rssi) =>
 export default function TagCard({ tag, config }) {
   const [editing, setEditing] = useState(false);
   const [label, setLabel] = useState(tag.label);
-  const lost = tag.lastSeenAgoMs >= (config?.warnLostMs ?? 3000);
+  const lost = tag.lastSeenAgoMs >= (config?.lostMs ?? 1000);
 
   const submitLabel = async (e) => {
     e.preventDefault();

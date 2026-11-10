@@ -8,14 +8,14 @@ const char* stateName(TagState s);
 
 // BLE 스캔 콜백이 넘겨주는 원시 샘플
 struct RssiSample {
-  char id[16];
+  char id[TAG_ID_LEN];
   char mac[18];
   int rssi;
 };
 
 // 서버 보고용 스냅샷
 struct TagSnapshot {
-  char id[16];
+  char id[TAG_ID_LEN];
   char mac[18];
   int rawRssi;
   float rssi;
@@ -25,11 +25,11 @@ struct TagSnapshot {
 
 // 상태 전이 이벤트 (서버의 /api/alert 로 전송)
 struct TagEvent {
-  char id[16];
+  char id[TAG_ID_LEN];
   TagState from;
   TagState to;
   float rssi;
-  char reason[16];  // RSSI_LOW, SIGNAL_LOST, RECOVERED
+  char reason[16];  // TAG_NEAR, TAG_APPROACH, TAG_AWAY
 };
 
 using TransitionHandler = void (*)(const TagEvent&);

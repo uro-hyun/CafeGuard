@@ -7,12 +7,12 @@ namespace {
 
 struct Tag {
   bool used = false;
-  char id[16] = {};
+  char id[TAG_ID_LEN] = {};
   char mac[18] = {};
   RssiFilter filter;
   int lastRaw = -127;
   uint32_t lastSeen = 0;
-  uint32_t weakSince = 0;  // alarmRssi 아래로 떨어진 시각 (0 = 해당 없음)
+  uint32_t strongSince = 0;  // alarmRssi 이상으로 강해진 시각 (0 = 해당 없음)
   TagState state = TagState::Normal;
 };
 
@@ -40,37 +40,47 @@ Tag* findOrCreate(const char* id) {
 }
 
 // 현재 신호 상태만 보고 다음 상태와 그 원인을 정한다.
+// 출입문 게이트이므로 신호가 강할수록(가까울수록) 위험하다.
 TagState nextState(Tag& t, uint32_t now, const char** reason) {
   uint32_t silent = now - t.lastSeen;
   float rssi = t.filter.value();
 
-  // 1) 신호 유실: 전원 차단, 금속 차폐, 범위 밖으로 완전히 이탈
-  if (silent >= config.alarmLostMs) {
-    *reason = "SIGNAL_LOST";
+  // 1) 신호가 끊기면 문에서 멀어진 것으로 본다
+  if (silent >= config.lostMs) {
+    t.strongSince = 0;
+    *reason = "TAG_AWAY";
+    return TagState::Normal;
+  }
+
+  // 샘플이 충분히 모이기 전에는 판정을 미룬다 (첫 패킷 한 번으로 경보 방지)
+  if (t.filter.size() < MIN_SAMPLES) return t.state;
+
+  // 2) 경보 중에는 임계값보다 확실히 약해질 때까지 유지한다 (히스테리시스)
+  if (t.state == TagState::Alarm && rssi > config.alarmRssi - HYSTERESIS_DB) {
+    *reason = "TAG_NEAR";
     return TagState::Alarm;
   }
 
-  // 2) 신호가 경보 임계값보다 약한 상태가 일정 시간 지속
-  if (rssi < config.alarmRssi) {
-    if (t.weakSince == 0) t.weakSince = now;
-    *reason = "RSSI_LOW";
-    return (now - t.weakSince >= config.alarmHoldMs) ? TagState::Alarm : TagState::Warning;
+  // 3) 경보 임계값보다 강한 상태가 일정 시간 지속되면 경보
+  if (rssi >= config.alarmRssi) {
+    if (t.strongSince == 0) t.strongSince = now;
+    if (now - t.strongSince >= config.alarmHoldMs) {
+      *reason = "TAG_NEAR";
+      return TagState::Alarm;
+    }
+    *reason = "TAG_APPROACH";
+    return TagState::Warning;
   }
-  t.weakSince = 0;
+  t.strongSince = 0;
 
-  if (silent >= config.warnLostMs) {
-    *reason = "SIGNAL_LOST";
+  // 4) 주의 임계값보다 강하면 다가오는 중
+  int warnOff = (t.state == TagState::Normal) ? config.warnRssi : config.warnRssi - HYSTERESIS_DB;
+  if (rssi >= warnOff) {
+    *reason = "TAG_APPROACH";
     return TagState::Warning;
   }
 
-  // 3) 경보/주의에서 정상으로 돌아올 때는 히스테리시스를 둬서 경계값에서 깜빡이지 않게 한다
-  int recoverRssi = (t.state == TagState::Normal) ? config.warnRssi : config.warnRssi + HYSTERESIS_DB;
-  if (rssi < recoverRssi) {
-    *reason = "RSSI_LOW";
-    return (t.state == TagState::Alarm) ? TagState::Alarm : TagState::Warning;
-  }
-
-  *reason = "RECOVERED";
+  *reason = "TAG_AWAY";
   return TagState::Normal;
 }
 
@@ -95,7 +105,7 @@ void addSample(const RssiSample& s, uint32_t now) {
   if (!t) return;  // 슬롯이 꽉 참
 
   // 오래 끊겼다가 다시 잡히면 예전 값은 의미가 없으므로 필터를 비운다
-  if (!t->filter.empty() && now - t->lastSeen >= config.warnLostMs) t->filter.reset();
+  if (!t->filter.empty() && now - t->lastSeen >= config.lostMs) t->filter.reset();
 
   // 1차 필터: 직전 평균에서 너무 크게 튄 값은 잘라낸다
   int rssi = s.rssi;
@@ -119,8 +129,8 @@ void evaluate(uint32_t now, TransitionHandler onTransition) {
     for (auto& t : tags) {
       if (!t.used) continue;
 
-      if (!config.armed && now - t.lastSeen >= FORGET_MS) {
-        t.used = false;  // 경계 해제 중 사라진 태그는 정리 (손님이 가져간 경우)
+      if (t.state == TagState::Normal && now - t.lastSeen >= FORGET_MS) {
+        t.used = false;  // 오래 안 보이는 태그는 목록에서 정리
         continue;
       }
 

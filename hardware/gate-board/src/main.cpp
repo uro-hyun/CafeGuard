@@ -1,5 +1,6 @@
-// CafeGuard 게이트 보드 (ESP32 NodeMCU-32S, 수신기)
+// CafeGuard 게이트 보드 (ESP32 NodeMCU-32S, 출입문 수신기)
 // BLE 태그의 RSSI를 측정 → 이중 필터링 → 상태 머신(정상/주의/경보) → LED·부저 제어 + 서버 보고
+// 태그가 출입문에 가까워질수록(RSSI가 강할수록) 주의 → 경보로 올라간다
 #include <Arduino.h>
 #include "ble_scanner.h"
 #include "indicator.h"

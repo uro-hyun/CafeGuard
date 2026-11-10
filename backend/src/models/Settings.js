@@ -1,14 +1,14 @@
 const mongoose = require("mongoose");
 
-// 게이트별 가상 펜스 설정. 게이트 펌웨어의 FenceConfig와 필드가 같다.
+// 게이트별 출입문 감지 설정. 게이트 펌웨어의 FenceConfig와 필드가 같다.
+// 신호가 강할수록 태그가 문에 가깝다: warnRssi(주의) < alarmRssi(경보)
 const DEFAULT_SETTINGS = {
   armed: true,
   warnRssi: -65,
-  alarmRssi: -75,
-  windowSize: 10,
-  alarmHoldMs: 2000,
-  warnLostMs: 3000,
-  alarmLostMs: 8000,
+  alarmRssi: -58,
+  windowSize: 5,
+  alarmHoldMs: 0,
+  lostMs: 1000,
 };
 
 const settingsSchema = new mongoose.Schema(
@@ -19,8 +19,7 @@ const settingsSchema = new mongoose.Schema(
     alarmRssi: Number,
     windowSize: Number,
     alarmHoldMs: Number,
-    warnLostMs: Number,
-    alarmLostMs: Number,
+    lostMs: Number,
   },
   { timestamps: true }
 );
