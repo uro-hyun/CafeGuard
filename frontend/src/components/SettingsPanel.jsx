@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { saveConfig } from "../api";
 
 const FIELDS = [
@@ -9,9 +9,22 @@ const FIELDS = [
 ];
 
 // 출입문 감지 감도 조절. 저장하면 게이트가 1초 안에 가져가 적용한다.
-export default function SettingsPanel({ gateId, config, onSaved }) {
+// gate: 게이트의 실시간 보고. 게이트가 지금 적용 중인 감도(warnRssi, alarmRssi)를 담고 있다.
+export default function SettingsPanel({ gateId, config, gate, onSaved }) {
   const [draft, setDraft] = useState(config);
+  // pending: 저장했지만 아직 게이트 보고에서 확인되지 않은 값
   const [message, setMessage] = useState(null);
+
+  // 게이트가 보고한 감도가 저장한 값과 같아지면 "반영됨"을 잠깐 보여 주고 메시지를 지운다
+  const pending = message?.pending;
+  const applied =
+    pending && gate?.online && FIELDS.every((f) => gate[f.key] === pending[f.key]);
+  useEffect(() => {
+    if (!applied) return;
+    const timer = setTimeout(() => setMessage(null), 2000);
+    return () => clearTimeout(timer);
+  }, [applied]);
+  const shown = applied ? { ok: true, text: "✓ 게이트에 반영되었습니다." } : message;
 
   // 서버 설정이 바뀌면(게이트 전환, 저장, 경계 토글) 편집 중인 값을 새 값으로 맞춘다
   const [prevConfig, setPrevConfig] = useState(config);
@@ -33,7 +46,7 @@ export default function SettingsPanel({ gateId, config, onSaved }) {
     try {
       const values = Object.fromEntries(FIELDS.map((f) => [f.key, draft[f.key]]));
       onSaved(await saveConfig(gateId, values));
-      setMessage({ ok: true, text: "저장했습니다. 게이트에 곧 반영됩니다." });
+      setMessage({ ok: true, text: "저장했습니다. 게이트에 곧 반영됩니다.", pending: values });
     } catch (err) {
       setMessage({ ok: false, text: err.message });
     }
@@ -70,7 +83,7 @@ export default function SettingsPanel({ gateId, config, onSaved }) {
           저장
         </button>
       </div>
-      {message && <p className={message.ok ? "msg-ok" : "msg-error"}>{message.text}</p>}
+      {shown && <p className={shown.ok ? "msg-ok" : "msg-error"}>{shown.text}</p>}
     </form>
   );
 }

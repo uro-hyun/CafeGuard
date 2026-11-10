@@ -55,6 +55,10 @@ void sendStatus() {
   doc["gateId"] = GATE_ID;
   doc["armed"] = cfg.armed;
   doc["buzzer"] = cfg.buzzer;
+  // 대시보드가 "게이트에 반영됨"을 확인할 수 있도록 지금 적용 중인 감도도 함께 보낸다
+  doc["warnRssi"] = cfg.warnRssi;
+  doc["alarmRssi"] = cfg.alarmRssi;
+  doc["windowSize"] = cfg.windowSize;
   doc["uptimeMs"] = millis();
   doc["wifiRssi"] = WiFi.RSSI();
   JsonArray arr = doc["tags"].to<JsonArray>();

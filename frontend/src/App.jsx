@@ -238,7 +238,7 @@ function App() {
           )}
         </section>
         <aside className="side">
-          <SettingsPanel gateId={gateId} config={config} onSaved={setConfig} />
+          <SettingsPanel gateId={gateId} config={config} gate={gate} onSaved={setConfig} />
           <TagLockPanel gateId={gateId} config={config} tags={tags} onSaved={setConfig} />
           <EventLog events={events} labels={labels} />
         </aside>
